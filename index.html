@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Logistics Delivery Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ============================================================ VARIABLES */
+:root {
+  --bg:#0D0F12; --surface:#13161B; --surface2:#1B1F26;
+  --border:#252930; --border2:#2E333C; --faint:#3A3F4A;
+  --text:#E8EAF0; --muted:#6B7280;
+  --accent:#F0A500; --accent2:#FFB830; --accent-bg:#1A1500;
+  --green:#22C55E; --green-bg:#0A1F0F;
+  --red:#EF4444; --red-bg:#1F0A0A;
+  --blue:#60A5FA; --blue-bg:#0A1020;
+  --a-col:#F0A500; --b-col:#22C55E; --c-col:#60A5FA;
+  --font:'Lato',sans-serif; --mono:'IBM Plex Mono',monospace; --display:'Syne',sans-serif;
+  --r:8px; --r-lg:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.6;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* ============================================================ TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 28px;position:sticky;top:0;z-index:200;}
+.topbar-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px;gap:16px;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-icon{width:34px;height:34px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.brand-name{font-family:var(--display);font-weight:700;font-size:1rem;color:var(--text);}
+.brand-sub{font-family:var(--mono);font-size:.65rem;color:var(--muted);margin-top:1px;}
+.topbar-tags{display:flex;gap:8px;}
+.tag{font-family:var(--mono);font-size:.65rem;color:var(--muted);background:var(--surface2);border:1px solid var(--border);padding:4px 10px;border-radius:20px;}
+.tag.active{color:var(--accent);border-color:var(--accent);background:var(--accent-bg);}
+
+/* ============================================================ UPLOAD SCREEN */
+#upload-screen{min-height:calc(100vh - 58px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;}
+.upload-hero{text-align:center;margin-bottom:40px;}
+.upload-hero h1{font-family:var(--display);font-size:clamp(2rem,5vw,3.2rem);font-weight:800;color:var(--text);line-height:1.1;margin-bottom:14px;}
+.upload-hero h1 span{color:var(--accent);}
+.upload-hero p{color:var(--muted);font-size:.95rem;max-width:520px;margin:0 auto;}
+
+.drop-zone{width:100%;max-width:580px;border:2px dashed var(--border2);border-radius:var(--r-lg);background:var(--surface);padding:48px 32px;text-align:center;cursor:pointer;transition:all .2s;position:relative;}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);background:var(--accent-bg);}
+.drop-icon{font-size:3rem;margin-bottom:16px;}
+.drop-title{font-family:var(--display);font-size:1.1rem;font-weight:700;margin-bottom:8px;}
+.drop-sub{font-size:.82rem;color:var(--muted);margin-bottom:20px;}
+.file-formats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.fmt-badge{font-family:var(--mono);font-size:.65rem;font-weight:500;padding:4px 10px;border-radius:4px;border:1px solid;}
+.fmt-csv{color:var(--green);border-color:var(--green);background:var(--green-bg);}
+.fmt-xlsx{color:var(--blue);border-color:var(--blue);background:var(--blue-bg);}
+.fmt-json{color:var(--accent);border-color:var(--accent);background:var(--accent-bg);}
+#file-input{display:none;}
+
+.or-divider{display:flex;align-items:center;gap:16px;width:100%;max-width:580px;margin:20px 0;}
+.or-divider::before,.or-divider::after{content:'';flex:1;height:1px;background:var(--border);}
+.or-text{font-size:.75rem;color:var(--muted);white-space:nowrap;}
+
+.sample-btn{display:inline-flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:11px 24px;border-radius:var(--r);font-family:var(--font);font-size:.875rem;font-weight:700;cursor:pointer;transition:all .18s;}
+.sample-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+.col-hint{margin-top:28px;padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);max-width:580px;width:100%;}
+.col-hint-title{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em;}
+.col-row{display:flex;gap:14px;flex-wrap:wrap;}
+.col-item{display:flex;align-items:center;gap:6px;font-size:.8rem;}
+.col-key{font-family:var(--mono);color:var(--accent);font-size:.75rem;}
+.col-desc{color:var(--muted);}
+
+/* ============================================================ DASHBOARD */
+#dashboard{display:none;}
+.wrap{max-width:1400px;margin:0 auto;padding:24px 28px 60px;}
+
+/* Controls */
+.ctrl-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:14px 18px;margin-bottom:18px;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-family:var(--font);font-size:.82rem;font-weight:700;border-radius:var(--r);cursor:pointer;border:1px solid transparent;transition:all .15s;letter-spacing:.02em;white-space:nowrap;}
+.btn-accent{background:var(--accent);color:#000;border-color:var(--accent);}
+.btn-accent:hover{background:var(--accent2);}
+.btn-outline{background:transparent;color:var(--text);border-color:var(--border2);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:transparent;color:var(--red);border-color:var(--red);}
+.btn-danger:hover{background:var(--red-bg);}
+.btn-green{background:var(--green);color:#000;}
+.btn-green:hover{opacity:.85;}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.sep{width:1px;height:28px;background:var(--border);flex-shrink:0;}
+.speed-wrap{display:flex;align-items:center;gap:8px;}
+.speed-lbl{font-family:var(--mono);font-size:.7rem;color:var(--muted);}
+#speed-slider{accent-color:var(--accent);width:90px;}
+.speed-val{font-family:var(--mono);font-size:.72rem;color:var(--accent);min-width:28px;}
+.prog-wrap{flex:1;min-width:100px;display:flex;align-items:center;gap:10px;margin-left:auto;}
+.prog-track{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .35s;}
+.prog-lbl{font-family:var(--mono);font-size:.68rem;color:var(--muted);white-space:nowrap;}
+
+/* Done banner */
+.done-banner{display:none;background:var(--green-bg);border:1px solid var(--green);color:var(--green);border-radius:var(--r);padding:11px 18px;font-weight:700;font-size:.875rem;margin-bottom:14px;align-items:center;gap:10px;}
+.done-banner.show{display:flex;}
+
+/* Metrics */
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px;}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;position:relative;overflow:hidden;}
+.metric::after{content:'';position:absolute;top:0;left:0;width:100%;height:2px;}
+.m-gold::after{background:var(--accent);}
+.m-green::after{background:var(--green);}
+.m-red::after{background:var(--red);}
+.m-blue::after{background:var(--blue);}
+.m-gray::after{background:var(--muted);}
+.metric-lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px;font-family:var(--mono);}
+.metric-val{font-family:var(--display);font-size:1.8rem;font-weight:700;line-height:1;}
+.metric-sub{font-size:.68rem;color:var(--muted);margin-top:4px;font-family:var(--mono);}
+
+/* Grid */
+.main-grid{display:grid;grid-template-columns:340px 1fr;gap:14px;margin-bottom:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
+.panel-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface2);}
+.panel-title{font-family:var(--display);font-weight:700;font-size:.82rem;color:var(--text);text-transform:uppercase;letter-spacing:.06em;}
+.panel-hint{font-family:var(--mono);font-size:.65rem;color:var(--muted);}
+.panel-bd{padding:12px 14px;}
+
+/* Queue */
+.queue-scroll{max-height:380px;overflow-y:auto;}
+.q-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;margin-bottom:3px;border:1px solid transparent;font-size:.8rem;transition:all .22s;}
+.q-active{background:var(--accent-bg);border-color:var(--accent)!important;}
+.q-done{opacity:.35;}
+.q-pending:hover{background:var(--surface2);}
+.q-rank{font-family:var(--mono);font-size:.65rem;color:var(--muted);min-width:18px;}
+.pri-badge{font-size:.6rem;font-weight:700;padding:2px 6px;border-radius:3px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;}
+.pri-H{background:rgba(239,68,68,.15);color:#EF4444;}
+.pri-M{background:rgba(240,165,0,.15);color:var(--accent);}
+.pri-L{background:rgba(34,197,94,.15);color:var(--green);}
+.q-id{font-weight:700;min-width:52px;color:var(--text);font-family:var(--mono);font-size:.78rem;}
+.q-dist{color:var(--muted);font-family:var(--mono);font-size:.75rem;flex:1;}
+.q-arrow{font-family:var(--mono);font-size:.68rem;margin-left:auto;}
+.q-next{color:var(--accent);font-weight:700;}
+.q-done-tag{color:var(--muted);}
+
+/* Preview */
+.preview-scroll{max-height:260px;overflow-y:auto;}
+.data-table{width:100%;border-collapse:collapse;font-size:.78rem;}
+.data-table th{padding:8px 12px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);background:var(--surface2);position:sticky;top:0;}
+.data-table td{padding:7px 12px;border-bottom:1px solid var(--border);color:var(--text);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:var(--surface2);}
+
+/* Agents */
+.agents-col{display:flex;flex-direction:column;gap:10px;}
+.agent-card{border-radius:var(--r);border:1px solid var(--border);padding:12px 14px;background:var(--surface2);transition:border-color .2s;}
+.agent-card.agent-A:hover{border-color:var(--a-col);}
+.agent-card.agent-B:hover{border-color:var(--b-col);}
+.agent-card.agent-C:hover{border-color:var(--c-col);}
+.agent-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.agent-ava{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:.9rem;flex-shrink:0;}
+.ava-A{background:rgba(240,165,0,.12);color:var(--a-col);}
+.ava-B{background:rgba(34,197,94,.12);color:var(--b-col);}
+.ava-C{background:rgba(96,165,250,.12);color:var(--c-col);}
+.agent-name{font-family:var(--display);font-weight:700;font-size:.9rem;}
+.agent-km{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:1px;}
+.bar-track{height:4px;background:var(--faint);border-radius:2px;margin-bottom:8px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;transition:width .5s;}
+.bar-A{background:var(--a-col);}
+.bar-B{background:var(--b-col);}
+.bar-C{background:var(--c-col);}
+.chips{display:flex;flex-wrap:wrap;gap:3px;min-height:18px;}
+.chip{font-family:var(--mono);font-size:.6rem;font-weight:500;padding:2px 6px;border-radius:3px;}
+.chip-A{background:rgba(240,165,0,.12);color:var(--a-col);}
+.chip-B{background:rgba(34,197,94,.12);color:var(--b-col);}
+.chip-C{background:rgba(96,165,250,.12);color:var(--c-col);}
+.chip-empty{font-size:.72rem;color:var(--faint);}
+
+/* Bar chart */
+.bar-chart{display:flex;align-items:flex-end;gap:20px;height:120px;padding:0 8px;}
+.bc-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;}
+.bc-val{font-family:var(--mono);font-size:.72rem;font-weight:500;color:var(--text);}
+.bc-bar{width:100%;border-radius:4px 4px 0 0;transition:height .5s;min-height:3px;}
+.bc-A{background:var(--a-col);} .bc-B{background:var(--b-col);} .bc-C{background:var(--c-col);}
+.bc-lbl{font-family:var(--mono);font-size:.68rem;color:var(--muted);}
+
+/* Bottom */
+.bot-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.log-scroll{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;}
+.log-entry{font-size:.76rem;padding:6px 10px;border-radius:5px;background:var(--surface2);border-left:2px solid var(--border2);color:var(--muted);line-height:1.5;transition:all .22s;}
+.log-entry.fresh{border-left-color:var(--accent);background:var(--accent-bg);color:var(--text);}
+.log-entry b{font-weight:700;}
+
+/* Algo state */
+.algo-block{background:var(--surface2);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;}
+.algo-block:last-child{margin-bottom:0;}
+.algo-blk-title{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+.algo-val{font-family:var(--display);font-weight:700;font-size:.95rem;color:var(--text);}
+.algo-sub{font-size:.78rem;color:var(--muted);margin-top:3px;line-height:1.6;}
+.heap-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.heap-pill{font-family:var(--mono);font-size:.68rem;padding:3px 9px;border-radius:20px;border:1px solid var(--border2);background:var(--surface);color:var(--muted);}
+.heap-pill.is-min{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:700;}
+
+/* Result table */
+.result-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+.result-table th{padding:8px 14px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);background:var(--surface2);}
+.result-table td{padding:8px 14px;border-bottom:1px solid var(--border);}
+.result-table tr:last-child td{border-bottom:none;}
+.result-table tr:hover td{background:var(--surface2);}
+.agent-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+.dot-A{background:var(--a-col);} .dot-B{background:var(--b-col);} .dot-C{background:var(--c-col);}
+.dl-bar{display:flex;gap:10px;padding:14px 0 0;border-top:1px solid var(--border);margin-top:14px;flex-wrap:wrap;align-items:center;}
+.dl-label{font-family:var(--mono);font-size:.72rem;color:var(--muted);flex:1;}
+
+/* Loading */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(13,15,18,.88);z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.loading-overlay.show{display:flex;}
+.spinner{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:var(--mono);font-size:.8rem;color:var(--muted);}
+
+/* Responsive */
+@media(max-width:1000px){.main-grid{grid-template-columns:1fr;}}
+@media(max-width:700px){.bot-grid{grid-template-columns:1fr;}.metrics{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:480px){.topbar-tags{display:none;}}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Parsing file…</div>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">🚚</div>
+      <div>
+        <div class="brand-name">DelivRoute</div>
+        <div class="brand-sub">Logistics Delivery Optimizer</div>
+      </div>
+    </div>
+    <div class="topbar-tags">
+      <span class="tag">Min-Heap Greedy</span>
+      <span class="tag" id="file-tag">No file loaded</span>
+      <span class="tag">O(n log n) + O(n log k)</span>
+    </div>
+  </div>
+</header>
+
+<!-- ================================================================ UPLOAD SCREEN -->
+<div id="upload-screen">
+  <div class="upload-hero">
+    <h1>Upload Your<br/><span>Delivery Dataset</span></h1>
+    <p>Load a CSV, Excel, or JSON file from your system. The min-heap greedy algorithm assigns deliveries across 3 agents — balancing workload while respecting priority.</p>
+  </div>
+
+  <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="drop-icon">📂</div>
+    <div class="drop-title">Drop your file here</div>
+    <div class="drop-sub">or click to browse your system</div>
+    <div class="file-formats">
+      <span class="fmt-badge fmt-csv">CSV</span>
+      <span class="fmt-badge fmt-xlsx">XLSX / XLS</span>
+      <span class="fmt-badge fmt-json">JSON</span>
+    </div>
+    <input type="file" id="file-input" accept=".csv,.xlsx,.xls,.json"/>
+  </div>
+
+  <div class="or-divider"><span class="or-text">or try the built-in sample</span></div>
+  <button class="sample-btn" id="btn-sample">⚡ Load Sample Dataset (15 deliveries)</button>
+
+  <div class="col-hint">
+    <div class="col-hint-title">Required columns in your file</div>
+    <div class="col-row">
+      <div class="col-item"><span class="col-key">location_id</span><span class="col-desc">— Unique identifier</span></div>
+      <div class="col-item"><span class="col-key">distance</span><span class="col-desc">— km (number)</span></div>
+      <div class="col-item"><span class="col-key">priority</span><span class="col-desc">— High / Medium / Low</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================================================================ DASHBOARD -->
+<div id="dashboard">
+<div class="wrap">
+
+  <div class="ctrl-bar">
+    <button class="btn btn-accent"  id="btn-step">▶ Run Step</button>
+    <button class="btn btn-outline" id="btn-auto">⟳ Auto-Run</button>
+    <button class="btn btn-outline" id="btn-runall">⏩ Run All</button>
+    <div class="sep"></div>
+    <div class="speed-wrap">
+      <span class="speed-lbl">Speed</span>
+      <input type="range" id="speed-slider" min="150" max="2000" step="50" value="700"/>
+      <span class="speed-val" id="speed-val">0.7s</span>
+    </div>
+    <div class="sep"></div>
+    <button class="btn btn-outline" id="btn-newfile">↑ New File</button>
+    <button class="btn btn-danger"  id="btn-reset">↺ Reset</button>
+    <div class="prog-wrap">
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+      <span class="prog-lbl" id="prog-lbl">0 / 0</span>
+    </div>
+  </div>
+
+  <div class="done-banner" id="done-banner">✓ All deliveries assigned! Algorithm complete. Download results below.</div>
+
+  <div class="metrics">
+    <div class="metric m-gold"><div class="metric-lbl">Assigned</div><div class="metric-val" id="m-assigned">0</div><div class="metric-sub" id="m-assigned-sub">of 0</div></div>
+    <div class="metric m-red"><div class="metric-lbl">High Priority</div><div class="metric-val" id="m-high">0</div><div class="metric-sub" id="m-high-sub">of 0</div></div>
+    <div class="metric m-blue"><div class="metric-lbl">Imbalance</div><div class="metric-val" id="m-imbal">—</div><div class="metric-sub">km diff</div></div>
+    <div class="metric m-green"><div class="metric-lbl">Total km</div><div class="metric-val" id="m-total">0</div><div class="metric-sub">assigned</div></div>
+    <div class="metric m-gray"><div class="metric-lbl">Step</div><div class="metric-val" id="m-step">0</div><div class="metric-sub" id="m-step-sub">of 0</div></div>
+  </div>
+
+  <div class="main-grid">
+    <!-- LEFT -->
+    <div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-hd">
+          <span class="panel-title">Sorted Queue</span>
+          <span class="panel-hint">Priority ↑ · Distance ↑</span>
+        </div>
+        <div class="panel-bd"><div class="queue-scroll" id="queue-list"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <span class="panel-title">Data Preview</span>
+          <span class="panel-hint" id="preview-count">0 rows</span>
+        </div>
+        <div class="panel-bd" style="padding:0">
+          <div class="preview-scroll">
+            <table class="data-table">
+              <thead><tr id="preview-head"></tr></thead>
+              <tbody id="preview-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="panel" style="margin-bottom:14px">
+        <div class="panel-hd">
+          <span class="panel-title">Agent Workload</span>
+          <span class="panel-hint">Min-Heap Assignment</span>
+        </div>
+        <div class="panel-bd">
+          <div class="agents-col" id="agents-col"></div>
+          <div style="margin-top:18px">
+            <div style="font-family:var(--mono);font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px">Distance Comparison</div>
+            <div class="bar-chart" id="bar-chart"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="result-panel" style="display:none">
+        <div class="panel-hd">
+          <span class="panel-title">Final Assignment Table</span>
+          <span class="panel-hint">Complete output</span>
+        </div>
+        <div class="panel-bd">
+          <div class="preview-scroll" style="max-height:220px">
+            <table class="result-table">
+              <thead><tr><th>Agent</th><th>Location ID</th><th>Distance</th><th>Priority</th></tr></thead>
+              <tbody id="result-body"></tbody>
+            </table>
+          </div>
+          <div class="dl-bar">
+            <span class="dl-label">Download results as</span>
+            <button class="btn btn-green"  id="btn-dl-csv">⬇ CSV</button>
+            <button class="btn btn-outline" id="btn-dl-json">⬇ JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bot-grid">
+    <div class="panel">
+      <div class="panel-hd"><span class="panel-title">Assignment Log</span></div>
+      <div class="panel-bd"><div class="log-scroll" id="step-log"><div class="log-entry" style="color:var(--muted)">Waiting… press Run Step or Auto-Run.</div></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-hd"><span class="panel-title">Algorithm State</span></div>
+      <div class="panel-bd" id="algo-panel"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+/* ── Constants ── */
+const PMAP  = {High:1,Medium:2,Low:3};
+const PKEYS = ['High','Medium','Low'];
+const CODES = ['A','B','C'];
+const SAMPLE = [
+  {location_id:'L-01',distance:12,priority:'High'},{location_id:'L-02',distance:8,priority:'High'},
+  {location_id:'L-03',distance:22,priority:'High'},{location_id:'L-04',distance:5,priority:'High'},
+  {location_id:'L-05',distance:18,priority:'High'},{location_id:'L-06',distance:7,priority:'Medium'},
+  {location_id:'L-07',distance:15,priority:'Medium'},{location_id:'L-08',distance:25,priority:'Medium'},
+  {location_id:'L-09',distance:11,priority:'Medium'},{location_id:'L-10',distance:20,priority:'Medium'},
+  {location_id:'L-11',distance:3,priority:'Low'},{location_id:'L-12',distance:14,priority:'Low'},
+  {location_id:'L-13',distance:9,priority:'Low'},{location_id:'L-14',distance:30,priority:'Low'},
+  {location_id:'L-15',distance:6,priority:'Low'},
+];
+
+/* ── State ── */
+let raw=[],sorted=[],agents=[],stepIdx=0,autoTimer=null,fileName='';
+
+/* ── Parsers ── */
+function parseCSV(txt){
+  const lines=txt.trim().split(/\r?\n/);
+  const hdr=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,'').toLowerCase().replace(/\s+/g,'_'));
+  return lines.slice(1).filter(l=>l.trim()).map(line=>{
+    const vals=line.split(',').map(v=>v.trim().replace(/^"|"$/g,''));
+    const obj={};hdr.forEach((h,i)=>obj[h]=vals[i]??'');return obj;
+  });
+}
+function parseJSON(txt){const d=JSON.parse(txt);return Array.isArray(d)?d:(d.deliveries||d.data||[]);}
+function parseXLSX(ab){
+  const wb=XLSX.read(ab,{type:'arraybuffer'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws,{defval:''}).map(row=>{
+    const out={};Object.keys(row).forEach(k=>{out[k.toLowerCase().replace(/[\s-]+/g,'_')]=row[k];});return out;
+  });
+}
+function normalize(rows){
+  const alias={loc:'location_id',location:'location_id',id:'location_id',loc_id:'location_id',
+                dist:'distance',km:'distance',distance_km:'distance',
+                pri:'priority',urgency:'priority',level:'priority'};
+  return rows.map((r,i)=>{
+    const n={...r};
+    Object.entries(alias).forEach(([k,v])=>{if(r[k]!==undefined&&!r[v])n[v]=r[k];});
+    if(!n.location_id)n.location_id=`L-${String(i+1).padStart(2,'0')}`;
+    n.distance=parseFloat(n.distance)||0;
+    const p=String(n.priority||'').trim();
+    n.priority=PKEYS.find(x=>x.toLowerCase()===p.toLowerCase())||'Medium';
+    return n;
+  }).filter(r=>r.distance>0);
+}
+
+/* ── File Loading ── */
+function loadFile(file){
+  showLoading(true,'Uploading '+file.name+'…');
+  fileName=file.name;
+  
+  // Create FormData for file upload
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('num_agents', '3');
+  
+  // Send to backend
+  fetch('/api/upload-csv', {
+    method: 'POST',
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(data.error) {
+      alert('Error: ' + data.error);
+      showLoading(false);
+      return;
+    }
+    // Initialize with backend results
+    initDataFromBackend(data, file.name);
+  })
+  .catch(err => {
+    alert('Upload failed: ' + err.message);
+    showLoading(false);
+  });
+}
+
+/* ── Init Dashboard ── */
+function initData(rows,name){
+  const norm=normalize(rows);
+  if(!norm.length){alert('No valid rows found.\nEnsure columns: location_id, distance, priority');showLoading(false);return;}
+  raw=norm.map(r=>({...r,assigned:false,assignedTo:null}));
+  fileName=name||'dataset';
+  document.getElementById('file-tag').textContent=name;
+  document.getElementById('file-tag').classList.add('active');
+  buildPreview(raw);
+  resetState();
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  showLoading(false);
+}
+
+function initDataFromBackend(backendResult, name){
+  // Process backend result and populate frontend state
+  fileName = name || 'dataset';
+  document.getElementById('file-tag').textContent = name;
+  document.getElementById('file-tag').classList.add('active');
+  
+  // Extract deliveries and agents from backend result
+  const backendDeliveries = backendResult.deliveries || [];
+  const backendAgents = backendResult.agents || [];
+  
+  // Rebuild raw data from backend
+  raw = backendDeliveries.map(d => ({
+    location_id: d.location_id,
+    distance: d.distance,
+    priority: d.priority,
+    assigned: !!d.assigned_to,
+    assignedTo: d.assigned_to || null
+  }));
+  
+  // Rebuild sorted data (already sorted by backend)
+  sorted = [...raw];
+  sorted.forEach((d, i) => d._rank = i + 1);
+  
+  // Rebuild agents with assignments
+  agents = backendAgents.map(a => ({
+    name: a.agent,
+    code: a.agent.replace('Agent ', ''),
+    total: a.total_distance_km,
+    items: a.deliveries.map(d => ({
+      location_id: d.location_id,
+      distance: d.distance,
+      priority: d.priority,
+      assigned: true,
+      assignedTo: a.agent.replace('Agent ', '')
+    }))
+  }));
+  
+  // Set step to complete
+  stepIdx = sorted.length;
+  
+  buildPreview(raw);
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  
+  // Render results
+  renderAll();
+  updateMetrics();
+  document.getElementById('done-banner').classList.add('show');
+  showResultTable();
+  
+  // Add completion message to log
+  const log = document.getElementById('step-log');
+  log.innerHTML = '<div class="log-entry" style="color:var(--green)"><b>✓ Analysis complete!</b> Backend processed ' + raw.length + ' deliveries across ' + agents.length + ' agents.</div>';
+  
+  showLoading(false);
+}
+
+/* ── Preview Table ── */
+function buildPreview(data){
+  document.getElementById('preview-head').innerHTML='<th>#</th><th>Location ID</th><th>Distance</th><th>Priority</th>';
+  document.getElementById('preview-body').innerHTML=data.map((r,i)=>`<tr>
+    <td style="color:var(--muted);font-family:var(--mono);font-size:.65rem">${i+1}</td>
+    <td style="font-family:var(--mono)">${r.location_id}</td>
+    <td style="font-family:var(--mono)">${r.distance} km</td>
+    <td><span class="pri-badge pri-${(r.priority||'M')[0]}">${r.priority}</span></td>
+  </tr>`).join('');
+  document.getElementById('preview-count').textContent=`${data.length} rows`;
+}
+
+/* ── Reset ── */
+function resetState(){
+  clearInterval(autoTimer);autoTimer=null;
+  document.getElementById('btn-auto').textContent='⟳ Auto-Run';
+  sorted=[...raw].sort((a,b)=>PMAP[a.priority]-PMAP[b.priority]||a.distance-b.distance);
+  sorted.forEach((d,i)=>d._rank=i+1);
+  agents=CODES.map((c,i)=>({name:`Agent ${c}`,code:c,total:0,items:[]}));
+  stepIdx=0;
+  document.getElementById('done-banner').classList.remove('show');
+  document.getElementById('result-panel').style.display='none';
+  document.getElementById('step-log').innerHTML='<div class="log-entry" style="color:var(--muted)">Waiting… press Run Step or Auto-Run.</div>';
+  renderAll();renderAlgoDefault();updateMetrics();
+}
+
+/* ── Min-Heap ── */
+function hPush(h,a){
+  h.push(a);let i=h.length-1;
+  while(i>0){const p=Math.floor((i-1)/2);if(h[p].total<=h[i].total)break;[h[p],h[i]]=[h[i],h[p]];i=p;}
+}
+function hPop(h){
+  const top=h[0],last=h.pop();
+  if(h.length){h[0]=last;let i=0;
+    while(true){let s=i,l=2*i+1,r=2*i+2;
+      if(l<h.length&&h[l].total<h[s].total)s=l;if(r<h.length&&h[r].total<h[s].total)s=r;
+      if(s===i)break;[h[i],h[s]]=[h[s],h[i]];i=s;}}
+  return top;
+}
+
+/* ── Step ── */
+function step(){
+  if(stepIdx>=sorted.length)return;
+  const d=sorted[stepIdx];
+  const h=[];agents.forEach(a=>hPush(h,a));
+  const ag=hPop(h);
+  const prev=ag.total;
+  d.assigned=true;d.assignedTo=ag.code;
+  ag.total=Math.round((ag.total+d.distance)*100)/100;
+  ag.items.push(d);stepIdx++;
+  renderAll();updateMetrics();addLog(d,ag,prev);updateAlgoState(d,ag,prev);
+  if(stepIdx>=sorted.length){
+    clearInterval(autoTimer);autoTimer=null;
+    document.getElementById('btn-auto').textContent='⟳ Auto-Run';
+    document.getElementById('done-banner').classList.add('show');
+    showResultTable();
+  }
+}
+function runAll(){while(stepIdx<sorted.length)step();}
+
+/* ── Log ── */
+function addLog(d,ag,prev){
+  const log=document.getElementById('step-log');
+  if(log.children.length===1&&log.children[0].style.color)log.innerHTML='';
+  const el=document.createElement('div');
+  el.className='log-entry fresh';
+  const acol=ag.code==='A'?'var(--a-col)':ag.code==='B'?'var(--b-col)':'var(--c-col)';
+  el.innerHTML=`<b style="color:${acol}">${ag.name}</b> ← <b style="font-family:var(--mono)">${d.location_id}</b> <span class="pri-badge pri-${d.priority[0]}">${d.priority}</span> · ${d.distance} km · total: ${prev} → <b>${ag.total} km</b>`;
+  log.insertBefore(el,log.firstChild);
+  setTimeout(()=>el.classList.remove('fresh'),1400);
+  if(log.children.length>60)log.removeChild(log.lastChild);
+}
+
+/* ── Render ── */
+function renderAll(){renderQueue();renderAgents();renderBar();}
+function renderQueue(){
+  document.getElementById('queue-list').innerHTML=sorted.map((d,i)=>{
+    let cls='q-pending',tag='';
+    if(d.assigned){cls='q-done';tag=`<span class="q-arrow q-done-tag">→ ${d.assignedTo}</span>`;}
+    else if(i===stepIdx){cls='q-active';tag=`<span class="q-arrow q-next">← next</span>`;}
+    return `<div class="q-item ${cls}">
+      <span class="q-rank">${d._rank}</span>
+      <span class="pri-badge pri-${d.priority[0]}">${d.priority}</span>
+      <span class="q-id">${d.location_id}</span>
+      <span class="q-dist">${d.distance} km</span>
+      ${tag}</div>`;
+  }).join('');
+}
+function renderAgents(){
+  const maxT=Math.max(...agents.map(a=>a.total),1);
+  document.getElementById('agents-col').innerHTML=agents.map(a=>{
+    const pct=Math.round(a.total/maxT*100);
+    const chips=a.items.length
+      ?a.items.map(d=>`<span class="chip chip-${a.code}">${d.location_id}</span>`).join('')
+      :'<span class="chip-empty">No deliveries yet</span>';
+    return `<div class="agent-card agent-${a.code}">
+      <div class="agent-top">
+        <div class="agent-ava ava-${a.code}">${a.code}</div>
+        <div><div class="agent-name">${a.name}</div><div class="agent-km">${a.total} km · ${a.items.length} deliveries</div></div>
+      </div>
+      <div class="bar-track"><div class="bar-fill bar-${a.code}" style="width:${pct}%"></div></div>
+      <div class="chips">${chips}</div>
+    </div>`;
+  }).join('');
+}
+function renderBar(){
+  const maxT=Math.max(...agents.map(a=>a.total),1);
+  document.getElementById('bar-chart').innerHTML=agents.map(a=>{
+    const h=Math.max(a.total/maxT*100,2);
+    return `<div class="bc-col">
+      <div class="bc-val">${a.total>0?a.total+' km':''}</div>
+      <div class="bc-bar bc-${a.code}" style="height:${h}%"></div>
+      <div class="bc-lbl">${a.name}</div></div>`;
+  }).join('');
+}
+function updateMetrics(){
+  const asgd=sorted.filter(d=>d.assigned).length;
+  const hTot=sorted.filter(d=>d.priority==='High').length;
+  const hDone=sorted.filter(d=>d.assigned&&d.priority==='High').length;
+  const tots=agents.map(a=>a.total);
+  const km=Math.round(tots.reduce((s,v)=>s+v,0)*100)/100;
+  document.getElementById('m-assigned').textContent=asgd;
+  document.getElementById('m-assigned-sub').textContent=`of ${sorted.length}`;
+  document.getElementById('m-high').textContent=hDone;
+  document.getElementById('m-high-sub').textContent=`of ${hTot} high`;
+  document.getElementById('m-total').textContent=km;
+  document.getElementById('m-step').textContent=stepIdx;
+  document.getElementById('m-step-sub').textContent=`of ${sorted.length}`;
+  document.getElementById('prog-fill').style.width=`${sorted.length?stepIdx/sorted.length*100:0}%`;
+  document.getElementById('prog-lbl').textContent=`${stepIdx} / ${sorted.length}`;
+  document.getElementById('m-imbal').textContent=asgd>=2
+    ?(Math.round((Math.max(...tots)-Math.min(...tots))*100)/100)+' km':'—';
+}
+
+/* ── Algo Panel ── */
+function renderAlgoDefault(){
+  document.getElementById('algo-panel').innerHTML=`
+    <div class="algo-block">
+      <div class="algo-blk-title">Ready</div>
+      <div class="algo-sub">Dataset loaded — ${sorted.length} deliveries sorted.<br>
+        Sort key: <b>Priority (H→M→L)</b> then <b>Distance ↑</b>.<br>
+        Each step picks the agent with least total distance.</div>
+    </div>
+    <div class="algo-block">
+      <div class="algo-blk-title">Complexity</div>
+      <div class="algo-sub">
+        Sort: <code style="font-family:var(--mono);background:var(--surface);padding:1px 5px;border-radius:3px">O(n log n)</code><br>
+        Assignment: <code style="font-family:var(--mono);background:var(--surface);padding:1px 5px;border-radius:3px">O(n log k)</code>
+        · k=${agents.length}, n=${sorted.length}
+      </div>
+    </div>`;
+}
+function updateAlgoState(d,ag,prev){
+  const tots=agents.map(a=>a.total);
+  const minI=tots.indexOf(Math.min(...tots));
+  document.getElementById('algo-panel').innerHTML=`
+    <div class="algo-block">
+      <div class="algo-blk-title">Step ${stepIdx} — Assignment</div>
+      <div class="algo-val">${d.location_id} (${d.priority}, ${d.distance} km) → ${ag.name}</div>
+      <div class="algo-sub">Was ${prev} km → now ${ag.total} km</div>
+    </div>
+    <div class="algo-block">
+      <div class="algo-blk-title">Heap State (min first)</div>
+      <div class="heap-pills">
+        ${agents.map((a,i)=>`<div class="heap-pill ${i===minI?'is-min':''}">${a.name}: ${a.total} km</div>`).join('')}
+      </div>
+    </div>
+    <div class="algo-block">
+      <div class="algo-blk-title">Live Stats</div>
+      <div class="algo-sub">
+        Remaining: <b>${sorted.length-stepIdx}</b><br>
+        Imbalance: <b>${Math.round((Math.max(...tots)-Math.min(...tots))*100)/100} km</b><br>
+        Total assigned: <b>${Math.round(tots.reduce((s,v)=>s+v,0)*100)/100} km</b>
+      </div>
+    </div>`;
+}
+
+/* ── Result Table ── */
+function showResultTable(){
+  document.getElementById('result-panel').style.display='block';
+  document.getElementById('result-body').innerHTML=agents.flatMap(a=>
+    a.items.map(d=>`<tr>
+      <td><span class="agent-dot dot-${a.code}"></span>${a.name}</td>
+      <td style="font-family:var(--mono)">${d.location_id}</td>
+      <td style="font-family:var(--mono)">${d.distance} km</td>
+      <td><span class="pri-badge pri-${d.priority[0]}">${d.priority}</span></td>
+    </tr>`)
+  ).join('');
+}
+
+/* ── Downloads ── */
+function dlCSV(){
+  const rows=[['Agent','Location ID','Distance (km)','Priority']];
+  agents.forEach(a=>a.items.forEach(d=>rows.push([a.name,d.location_id,d.distance,d.priority])));
+  dl(rows.map(r=>r.join(',')).join('\n'),`results_${fileName.replace(/\.[^.]+$/,'')}.csv`,'text/csv');
+}
+function dlJSON(){
+  const tots=agents.map(a=>a.total);
+  const data={file:fileName,total_deliveries:sorted.length,num_agents:3,
+    agents:agents.map(a=>({agent:a.name,total_distance_km:a.total,num_deliveries:a.items.length,
+      deliveries:a.items.map(d=>({location_id:d.location_id,distance:d.distance,priority:d.priority}))})),
+    statistics:{total_km:Math.round(tots.reduce((s,v)=>s+v,0)*100)/100,
+      max_km:Math.max(...tots),min_km:Math.min(...tots),
+      imbalance_km:Math.round((Math.max(...tots)-Math.min(...tots))*100)/100}};
+  dl(JSON.stringify(data,null,2),`results_${fileName.replace(/\.[^.]+$/,'')}.json`,'application/json');
+}
+function dl(content,fname,mime){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:mime}));
+  a.download=fname;a.click();
+}
+function showLoading(show,msg='Parsing file…'){
+  document.getElementById('loading-text').textContent=msg;
+  document.getElementById('loading').classList.toggle('show',show);
+}
+
+/* ── Drag & Drop ── */
+const dz=document.getElementById('drop-zone');
+['dragenter','dragover'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('drag-over');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('drag-over');}));
+dz.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f);});
+document.getElementById('file-input').addEventListener('change',e=>{if(e.target.files[0])loadFile(e.target.files[0]);});
+
+/* ── Button Wiring ── */
+document.getElementById('btn-sample').addEventListener('click',()=>{
+  showLoading(true,'Loading sample dataset from backend…');
+  fetch('/api/sample')
+    .then(res => res.json())
+    .then(data => {
+      if(data.error) {
+        alert('Error: ' + data.error);
+        showLoading(false);
+        return;
+      }
+      initDataFromBackend(data, data.file_name || 'sample_dataset.csv');
+    })
+    .catch(err => {
+      alert('Failed to load sample: ' + err.message);
+      showLoading(false);
+    });
+});
+document.getElementById('btn-step').addEventListener('click',()=>{if(stepIdx<sorted.length)step();});
+document.getElementById('btn-runall').addEventListener('click',()=>{
+  clearInterval(autoTimer);autoTimer=null;
+  document.getElementById('btn-auto').textContent='⟳ Auto-Run';
+  showLoading(true,'Running algorithm…');
+  setTimeout(()=>{runAll();showLoading(false);},100);
+});
+document.getElementById('btn-auto').addEventListener('click',()=>{
+  if(autoTimer){clearInterval(autoTimer);autoTimer=null;document.getElementById('btn-auto').textContent='⟳ Auto-Run';return;}
+  if(stepIdx>=sorted.length)return;
+  document.getElementById('btn-auto').textContent='⏸ Pause';
+  const delay=()=>parseInt(document.getElementById('speed-slider').value);
+  const tick=()=>{if(stepIdx>=sorted.length){clearInterval(autoTimer);autoTimer=null;document.getElementById('btn-auto').textContent='⟳ Auto-Run';return;}step();};
+  autoTimer=setInterval(tick,delay());
+  document.getElementById('speed-slider').addEventListener('input',()=>{if(autoTimer){clearInterval(autoTimer);autoTimer=setInterval(tick,delay());}});
+});
+document.getElementById('btn-reset').addEventListener('click',resetState);
+document.getElementById('btn-newfile').addEventListener('click',()=>{
+  clearInterval(autoTimer);autoTimer=null;
+  document.getElementById('upload-screen').style.display='flex';
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('file-tag').textContent='No file loaded';
+  document.getElementById('file-tag').classList.remove('active');
+  document.getElementById('file-input').value='';
+});
+document.getElementById('speed-slider').addEventListener('input',function(){
+  document.getElementById('speed-val').textContent=(this.value/1000).toFixed(1)+'s';
+});
+document.getElementById('btn-dl-csv').addEventListener('click',dlCSV);
+document.getElementById('btn-dl-json').addEventListener('click',dlJSON);
+</script>
+</body>
+</html>

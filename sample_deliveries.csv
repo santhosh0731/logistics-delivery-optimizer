@@ -1,0 +1,16 @@
+location_id,distance,priority
+L-01,12,High
+L-02,8,High
+L-03,22,High
+L-04,5,High
+L-05,18,High
+L-06,7,Medium
+L-07,15,Medium
+L-08,25,Medium
+L-09,11,Medium
+L-10,20,Medium
+L-11,3,Low
+L-12,14,Low
+L-13,9,Low
+L-14,30,Low
+L-15,6,Low
